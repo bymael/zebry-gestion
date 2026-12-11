@@ -1,0 +1,749 @@
+════════════════════════════════════════════════════════════════════
+   🦓 ZEBRY GESTION — GUIDE DE LANCEMENT COMPLET
+════════════════════════════════════════════════════════════════════
+
+Ce guide te dit EXACTEMENT quoi faire, dans l'ordre, du premier
+lancement jusqu'au premier test. Garde-le sous la main.
+
+
+════════════════════════════════════════════════════════════════════
+   ÉTAPE 1 — PRÉREQUIS À INSTALLER
+════════════════════════════════════════════════════════════════════
+
+✅ Node.js 18 ou plus récent
+   → Télécharge sur https://nodejs.org (version LTS)
+   → Vérifie : ouvre un terminal et tape :
+       node --version
+   → Tu dois voir quelque chose comme v20.x.x ou v22.x.x
+
+✅ MongoDB (au choix) :
+   
+   OPTION A — MongoDB local (recommandé pour débuter)
+   → Télécharge sur https://www.mongodb.com/try/download/community
+   → Installe avec les options par défaut
+   → Démarre le service (Windows : il démarre tout seul)
+   → Vérifie : tape dans un terminal :
+       mongosh
+     → Si ça affiche "test>" c'est bon. Tape "exit" pour sortir.
+   
+   OPTION B — MongoDB Atlas (gratuit, dans le cloud)
+   → Va sur https://www.mongodb.com/atlas
+   → Crée un compte gratuit
+   → Crée un cluster "Free"
+   → Database Access → New User → note le mot de passe
+   → Network Access → Add IP → Allow from anywhere (0.0.0.0/0)
+   → Clusters → Connect → Drivers → copie l'URI
+   → Remplace <password> par ton mot de passe
+   → URI ressemble à :
+     mongodb+srv://user:mdp@cluster0.xxxxx.mongodb.net/zebry
+
+✅ Un éditeur de code (VS Code recommandé)
+   → https://code.visualstudio.com
+
+✅ 7-Zip ou WinRAR (pour extraire si besoin)
+
+
+════════════════════════════════════════════════════════════════════
+   ÉTAPE 2 — CRÉER LE BOT SUR DISCORD DEVELOPER PORTAL
+════════════════════════════════════════════════════════════════════
+
+1. Va sur : https://discord.com/developers/applications
+
+2. Clique sur "New Application" (bouton en haut à droite)
+   → Donne-lui le nom : Zebry Gestion
+   → Accepte les conditions → "Create"
+
+3. Dans le menu à gauche, clique sur "Bot"
+
+4. Clique sur "Reset Token" → "Yes, do it!"
+   → COPIE CE TOKEN MAINTENANT (il ne sera plus jamais visible)
+   → Colle-le dans un fichier texte quelque part, tu en auras besoin
+
+5. IMPORTANT — Active les 3 "Privileged Gateway Intents"
+   Sur la même page "Bot", descends jusqu'à "Privileged Gateway Intents" :
+   ✅ PRESENCE INTENT                    → ON
+   ✅ SERVER MEMBERS INTENT              → ON
+   ✅ MESSAGE CONTENT INTENT             → ON
+   → Clique sur "Save Changes" en bas
+
+6. Dans le menu à gauche, clique sur "OAuth2" → "General"
+
+7. Dans "Scopes", coche :
+   ✅ bot
+   ✅ applications.commands
+
+8. Dans "Bot Permissions", coche :
+   ✅ Administrator  (le plus simple pour commencer)
+
+   (Si tu ne veux pas Administrator, coche au minimum :
+    Manage Channels, Manage Roles, Manage Messages, Kick Members,
+    Ban Members, Moderate Members, Read Messages, Send Messages,
+    Manage Webhooks, Read Message History, Use External Emojis,
+    Add Reactions, Connect, Move Members, View Audit Log)
+
+9. En bas de la page, copie l'URL générée (longue)
+   → Ouvre-la dans ton navigateur
+   → Sélectionne ton serveur de test
+   → Autorise le bot
+   → Le bot apparaît maintenant dans ta liste de membres
+
+
+════════════════════════════════════════════════════════════════════
+   ÉTAPE 3 — CRÉER LE DOSSIER DU PROJET
+════════════════════════════════════════════════════════════════════
+
+1. Crée un dossier où tu veux, par exemple :
+   C:\Users\TonNom\Desktop\zebry-gestion
+   ou
+   /home/tonnom/zebry-gestion
+
+2. Ouvre ce dossier dans VS Code (Fichier → Ouvrir le dossier)
+
+3. Crée TOUS les fichiers comme indiqué dans la conversation
+   (arborescence complète : package.json, config.json, src/... etc)
+
+   ASTUCE : dans VS Code, clic droit dans l'explorateur à gauche
+   → "Nouveau fichier" ou "Nouveau dossier"
+   Tu peux créer les dossiers imbriqués en tapant :
+   src/commands/utilitaire/ping.js
+   (VS Code crée les dossiers manquants automatiquement)
+
+
+════════════════════════════════════════════════════════════════════
+   ÉTAPE 4 — CONFIGURER LE FICHIER .env
+════════════════════════════════════════════════════════════════════
+
+1. Dans le dossier racine, tu as .env.example
+2. Renomme-le en .env (SANS .example)
+   
+   Sur Windows :
+   → Dans l'explorateur, active "Extensions de noms de fichiers"
+   → Renomme .env.example en .env
+   
+   ASTUCE VS Code :
+   → Clic droit sur .env.example → "Renommer" → .env
+
+3. Ouvre .env et remplis :
+
+   ─────────────────────────────────
+   TOKEN=colle_ton_token_ici
+   MONGO_URI=mongodb://localhost:27017/zebry
+   OWNER_IDS=ton_id_discord_ici
+   DEFAULT_PREFIX=+
+   ─────────────────────────────────
+
+   DÉTAIL :
+
+   • TOKEN = le token copié à l'étape 2.4
+
+   • MONGO_URI :
+       - Si MongoDB local : mongodb://localhost:27017/zebry
+       - Si Atlas : l'URI copiée à l'étape 1.B
+   
+   • OWNER_IDS = ton ID Discord personnel
+       Pour le récupérer :
+       1. Discord → Paramètres utilisateur → Avancés
+       2. Active "Mode développeur" → ON
+       3. Clic droit sur ton propre nom dans un serveur
+       4. "Copier l'identifiant"
+       5. Colle-le dans .env
+   
+   • DEFAULT_PREFIX = + (ou ce que tu veux)
+
+4. SAUVEGARDE le fichier (Ctrl+S)
+
+
+════════════════════════════════════════════════════════════════════
+   ÉTAPE 5 — INSTALLER LES DÉPENDANCES
+════════════════════════════════════════════════════════════════════
+
+1. Ouvre un terminal DANS le dossier du projet
+   
+   VS Code : Terminal → Nouveau terminal (ou Ctrl+`)
+   Ou : clic droit dans le dossier → "Ouvrir dans le terminal"
+
+2. Tape :
+   
+   npm install
+   
+3. Attends la fin (1 à 2 minutes)
+   
+   Tu dois voir un dossier "node_modules" apparaître
+   
+   Résultat attendu :
+   added XXX packages, and audited XXX packages in Xs
+   
+   ⚠️ Si tu vois "npm ERR!" :
+   → Vérifie que tu es bien DANS le dossier zebry-gestion
+   → Vérifie que Node.js est installé (node --version)
+   → Réessaie : npm cache clean --force puis npm install
+
+
+════════════════════════════════════════════════════════════════════
+   ÉTAPE 6 — PREMIER LANCEMENT
+════════════════════════════════════════════════════════════════════
+
+1. Dans le terminal, tape :
+   
+   npm start
+   
+2. Tu DOIS voir dans cet ordre :
+
+   ✅ MongoDB connecté
+   ✅ XX commande(s) chargée(s)
+   ✅ Event chargé : ready
+   ✅ Event chargé : guildCreate
+   [...tous les events...]
+   🦓 Zebry Gestion connecté en tant que Zebry Gestion#XXXX
+
+   ⚠️ Si le bot ne se connecte PAS :
+   → Vérifie ton TOKEN dans .env
+   → Vérifie que les 3 intents sont activés (étape 2.5)
+   → Regarde les messages d'erreur plus bas dans ce guide
+
+
+════════════════════════════════════════════════════════════════════
+   ÉTAPE 7 — PREMIER TEST DANS DISCORD
+════════════════════════════════════════════════════════════════════
+
+Sur ton serveur Discord, dans un salon texte où le bot a accès :
+
+1. Tape : +help
+   → Tu dois voir un menu avec un sélecteur de catégories
+
+2. Tape : +zebryinfo
+   → Tu dois voir un embed avec les infos du bot
+
+3. Tape : +ping
+   → Réponse rapide avec latence
+
+Si ces 3 fonctionnent : ✅ LE BOT EST OPÉRATIONNEL !
+
+
+════════════════════════════════════════════════════════════════════
+   ÉTAPE 8 — CONFIGURATION MINIMALE RECOMMANDÉE
+════════════════════════════════════════════════════════════════════
+
+À taper dans ton serveur de test, dans cet ordre :
+
+── SÉCURITÉ DE BASE ──
+
++antiraid antitoken on
+   → Active l'antitoken
+
++antiraid sensi antitoken 5/10000
+   → 5 joins en 10s max
+
++antiraid punish kick
+   → Kick en cas de raid
+
++antispam on
++antispam 5/5000
+   → 5 messages en 5s = mute
+
++secur on
+   → Active l'antiraid global
+
+── TICKETS ──
+
+Crée une catégorie "🎫 Tickets" dans ton serveur
++ ticket category #🎫-Tickets
++ ticket support @Staff
++ ticket logs #logs-tickets (crée un salon #logs-tickets)
++ ticket setup (dans le salon où tu veux le panel)
+
+── ROLEMENU (optionnel) ──
+
++rolemenu create Rôles
++rolemenu add <ID> @Role1 🎮
++rolemenu add <ID> @Role2 🎨
++rolemenu mode <ID> select
++rolemenu send <ID>
+
+── CAPTCHA (optionnel) ──
+
+Crée un rôle "✅ Vérifié" et un salon #verification
++captcha role @✅-Vérifié
++captcha channel #verification
++captcha kickafter 5m
++captcha setup
+
+── TEMPVOC (optionnel) ──
+
+Crée une catégorie "🔊 Vocaux" et un salon vocal "➕ Créer"
++tempvoc hub #➕-Créer
++tempvoc category #🔊-Vocaux
++tempvoc limit 10
++tempvoc panel
+
+
+════════════════════════════════════════════════════════════════════
+   🐛 CORRECTIFS — ERREURS FRÉQUENTES
+════════════════════════════════════════════════════════════════════
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+❌ ERREUR 1 : "Error: Used disallowed intents"
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+CAUSE : Les 3 intents ne sont pas activés sur le Dev Portal.
+
+CORRECTIF :
+1. Va sur https://discord.com/developers/applications
+2. Ton app → Bot
+3. Descends jusqu'à "Privileged Gateway Intents"
+4. Active les 3 (Presence, Server Members, Message Content)
+5. "Save Changes"
+6. Attends 1 minute
+7. Relance le bot (Ctrl+C dans le terminal, puis npm start)
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+❌ ERREUR 2 : "Error: An invalid token was provided"
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+CAUSE : Le token dans .env est incorrect.
+
+CORRECTIF :
+1. Ouvre .env
+2. Vérifie que la ligne est bien :
+   TOKEN=MTMxXXXXX...
+   (pas d'espace, pas de guillemets autour)
+3. Si tu as un doute, retourne sur le Dev Portal :
+   Bot → Reset Token → copie le nouveau → colle dans .env
+4. Sauvegarde et relance
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+❌ ERREUR 3 : "MongooseError: buffering timed out after 10000ms"
+             ou "MongooseServerSelectionError"
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+CAUSE : MongoDB n'est pas démarré OU l'URI est incorrecte.
+
+CORRECTIF LOCAL :
+1. Windows : Ouvre "Services" (Win+R → services.msc)
+2. Cherche "MongoDB Server"
+3. Clic droit → Démarrer
+4. Relance npm start
+
+CORRECTIF ATLAS :
+1. Vérifie l'URI dans .env
+2. Le mot de passe est bien remplacé (pas <password>)
+3. Network Access autorise bien 0.0.0.0/0
+4. Teste en local avec mongosh + ton URI
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+❌ ERREUR 4 : "Cannot read properties of undefined (reading 'xxx')"
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+CAUSE : Ancienne base de données avec un schéma différent.
+
+CORRECTIF :
+1. Drop la base complètement :
+   
+   mongosh
+   use zebry
+   db.dropDatabase()
+   exit
+   
+2. Relance npm start
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+❌ ERREUR 5 : Le bot se connecte mais AUCUNE commande ne répond
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+CAUSE : Intent MESSAGE CONTENT désactivé OU mauvais préfixe.
+
+CORRECTIF :
+1. Vérifie que MESSAGE CONTENT INTENT est ON (étape 2.5)
+2. Vérifie que tu utilises le bon préfixe : +help (pas !help, /help...)
+3. Envoie la commande dans un salon où le bot a accès
+4. Va sur Dev Portal → Bot → vérifie "Message Content Intent"
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+❌ ERREUR 6 : "Missing Permissions" quand le bot répond
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+CAUSE : Le bot n'a pas la permission pour l'action.
+
+CORRECTIF :
+1. Vérifie que le bot a "Administrator" dans les rôles du serveur
+2. Si pas Admin : attribue les permissions une par une
+3. Le rôle du bot doit être PLUS HAUT que les rôles qu'il manipule
+4. Relance le bot
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+❌ ERREUR 7 : Commandes non reconnues (bot ne réagit pas)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+CAUSE : Fichier de commande mal placé ou erreur de syntaxe.
+
+CORRECTIF :
+1. Regarde les logs de démarrage :
+   ✅ XX commande(s) chargée(s)
+   
+   Si tu vois "❌ Erreur chargement ..." → le fichier a un bug
+   
+2. Vérifie que le fichier est dans le bon dossier :
+   src/commands/utilitaire/ping.js
+   src/commands/moderation/ban.js
+   etc.
+
+3. Vérifie que le fichier exporte bien :
+   module.exports = { name: 'xxx', execute: async(...) => {...} }
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+❌ ERREUR 8 : Interactions (boutons/menus) ne répondent pas
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+CAUSE : interactionCreate.js n'est pas chargé OU erreur JS dedans.
+
+CORRECTIF :
+1. Au démarrage, tu dois voir :
+   ✅ Event chargé : interactionCreate
+2. Si absent → vérifie que le fichier est dans src/events/
+3. Si tu cliques et tu vois "L'interaction a échoué" :
+   → Regarde les logs du terminal, tu verras l'erreur exacte
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+❌ ERREUR 9 : "Cannot find module '../xxx'"
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+CAUSE : Un fichier importé n'existe pas OU est mal nommé.
+
+CORRECTIF :
+1. Lis l'erreur complète, elle indique le chemin exact
+2. Vérifie que le fichier existe bien à ce chemin
+3. Vérifie les majuscules/minuscules (Linux est sensible à la casse)
+4. Exemple : require('../utils/embed') doit pointer vers
+   src/utils/embed.js
+   (pas Embed.js, pas embeds.js)
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+❌ ERREUR 10 : Tempvoc crée des salons en boucle
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+CAUSE : Le bot rejoint lui-même le hub après création.
+
+CORRECTIF :
+Normalement filtré avec !newState.member.user.bot
+Vérifie dans src/events/voiceStateUpdate.js, ligne de création :
+   if (newState.channelId === guildData.tempvoc.hubChannelId && 
+       newState.member && !newState.member.user.bot) {
+Si absent, ajoute la condition !newState.member.user.bot
+
+Si ça arrive quand même :
+→ Arrête le bot (Ctrl+C)
+→ Supprime les salons en trop manuellement
+→ Relance
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+❌ ERREUR 11 : "DiscordAPIError[50035]: Invalid Form Body"
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+CAUSE : Un embed ou bouton dépasse les limites Discord.
+
+CORRECTIF :
+1. Vérifie le titre de ton embed : max 256 caractères
+2. Description : max 4096
+3. Champs : 25 max
+4. Boutons : 5 par ligne max, 25 total
+5. Si c'est un rolemenu avec >25 rôles → réduis
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+❌ ERREUR 12 : Le bot ne rejoint pas le vocal / tempvoc ne marche pas
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+CAUSE : Permission "Move Members" manquante OU hub mal config.
+
+CORRECTIF :
+1. Le bot doit avoir : Manage Channels + Move Members
+2. Vérifie avec : +tempvoc (regarde ce qui est configuré)
+3. Reconfigure :
+   +tempvoc hub #TonSalonHub
+   +tempvoc on
+4. Le salon hub doit être un VOCAL (pas texte)
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+❌ ERREUR 13 : Giveaway ne se termine pas
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+CAUSE : Le bot a redémarré entre-temps (les timers sautent).
+
+CORRECTIF :
+→ C'est un bug connu des giveaways en mémoire
+→ Solution future : stocker en BDD (pas encore fait)
+→ Pour l'instant : ne redémarre pas le bot pendant un giveaway
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+❌ ERREUR 14 : "Unknown interaction" (erreur dans les logs)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+CAUSE : L'interaction a mis +3s à répondre (Discord timeout).
+
+CORRECTIF :
+→ Dans interactionCreate.js, ajoute au tout début de chaque
+  handler long :
+  await interaction.deferReply({ ephemeral: true })
+  puis utilise interaction.editReply(...)
+→ Pas critique si tu ne vois pas de problème côté utilisateur
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+❌ ERREUR 15 : Le bot démarre mais aucune commande ne répond
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+CAUSE : Plusieurs possibilités.
+
+CORRECTIF — dans l'ordre :
+1. Préfixe différent ?
+   → Teste tous les préfixes possibles : +help, !help, .help, ?help
+   → Ou mentionne le bot : @ZebryGestion help
+   
+2. MESSAGE CONTENT INTENT ?
+   → Dev Portal → Bot → vérifie l'intent
+   
+3. Le salon est-il autorisé ?
+   → Vérifie que le bot voit le salon
+   
+4. Base de données corrompue ?
+   → mongosh → use zebry → db.dropDatabase()
+   → Relance
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+❌ ERREUR 16 : Erreur "The application did not respond"
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+CAUSE : Un handler d'interaction crash avant de répondre.
+
+CORRECTIF :
+1. Regarde le terminal → tu verras l'erreur exacte
+2. Colle-moi le message, je corrige
+3. Erreur fréquente : "Cannot read properties of undefined"
+   → Une variable n'existe pas
+   → Vérifie que guildData est bien chargé au début du handler
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+❌ ERREUR 17 : "EADDRINUSE : address already in use"
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+CAUSE : Un autre instance du bot tourne déjà.
+
+CORRECTIF :
+Windows :
+→ Gestionnaire des tâches → cherche "Node.js"
+→ Fin de tâche
+→ OU dans le terminal : taskkill /F /IM node.exe
+
+Linux/Mac :
+→ ps aux | grep node
+→ kill -9 <PID>
+→ OU plus simple : Ctrl+C dans le terminal d'origine
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+❌ ERREUR 18 : "Cannot find module 'discord.js'"
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+CAUSE : Les dépendances ne sont pas installées.
+
+CORRECTIF :
+→ Dans le terminal du projet :
+  npm install
+→ Attends la fin
+→ Relance npm start
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+❌ ERREUR 19 : "DiscordAPIError[50001]: Missing Access"
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+CAUSE : Le bot n'a pas accès à la ressource demandée.
+
+CORRECTIF :
+1. Vérifie que le bot a bien Administrator OU
+   la permission spécifique dans le salon visé
+2. Le bot doit voir le salon (pas de "Caché pour @everyone")
+3. Si tu as configuré un salon de logs avec un ID invalide :
+   → Reconfigure : +logs modlog #salon-existant
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+❌ ERREUR 20 : Le bot se déconnecte sans raison
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+CAUSE : Erreur non gérée qui crash le process.
+
+CORRECTIF :
+1. Regarde le terminal → il y aura une stack trace
+2. Regarde les 2 dernières lignes avant le crash
+3. Colle-moi l'erreur, je corrige
+4. Solution temporaire : redémarre npm start
+
+Prévention : ajoute dans index.js (déjà fait normalement) :
+process.on('unhandledRejection', console.error);
+process.on('uncaughtException', console.error);
+
+
+════════════════════════════════════════════════════════════════════
+   ✅ CHECKLIST FINALE — TOUT DOIT ÊTRE VERT
+════════════════════════════════════════════════════════════════════
+
+Avant de dire "c'est bon" :
+
+[ ] node --version affiche v18+ 
+[ ] mongosh fonctionne (connexion MongoDB OK)
+[ ] Bot créé sur Dev Portal
+[ ] Token copié et collé dans .env
+[ ] 3 intents activés sur Dev Portal
+[ ] Bot invité sur mon serveur (Administrator)
+[ ] .env rempli (TOKEN + MONGO_URI + OWNER_IDS)
+[ ] npm install terminé sans erreur
+[ ] npm start lance sans erreur critique
+[ ] Log "🦓 Zebry Gestion connecté" visible
+[ ] +ping répond
+[ ] +help affiche le menu
+[ ] +zebryinfo affiche les infos
+
+
+════════════════════════════════════════════════════════════════════
+   🎯 COMMANDES À TESTER APRÈS LANCEMENT
+════════════════════════════════════════════════════════════════════
+
+FONCTIONNEMENT DE BASE
+  +ping
+  +help
+  +zebryinfo
+  +serverinfo
+  +userinfo
+  +avatar
+  +banner
+
+MODÉRATION (sur un membre de test)
+  +warn @membre test
+  +mute @membre 1m test
+  +unmute @membre
+  +kick @membre test
+  +ban @membre test
+  +unban <ID>
+  +clear 10
+  +lock
+  +unlock
+
+CONFIG
+  +prefix +
+  +logs modlog #logs
+  +antispam on
+  +badwords add insulte
+
+ANTIRAID
+  +antiraid info
+  +antiraid antitoken on
+  +antiraid punish kick
+
+TICKETS
+  +ticket info
+  +ticket category #cat
+  +ticket support @role
+  +ticket logs #logs
+  +ticket setup
+
+ROLEMENU
+  +rolemenu create Test
+  +rolemenu list
+
+TEMPVOC
+  +tempvoc panel
+
+EMBED BUILDER
+  +embedbuilder
+
+CUSTOM
+  +custom add hello Bonjour !
+  → puis tape : +hello
+
+LANGUE
+  +lang en
+  +lang fr
+
+
+════════════════════════════════════════════════════════════════════
+   💡 COMMANDES UTILES POUR DEBUG
+════════════════════════════════════════════════════════════════════
+
+Voir toutes les commandes chargées :
+  → Au démarrage, tu vois "✅ XX commande(s) chargée(s)"
+
+Voir les erreurs en temps réel :
+  → Laisse le terminal ouvert à côté de Discord
+  → Chaque erreur s'affichera directement
+
+Relancer le bot proprement :
+  → Ctrl+C dans le terminal
+  → npm start
+
+Relancer en mode dev (redémarre auto quand tu modifies un fichier) :
+  → npm run dev
+
+Voir l'état de MongoDB :
+  mongosh
+  use zebry
+  show collections
+  db.guilds.find()    // voir les configs serveur
+  db.tickets.find()   // voir les tickets
+  exit
+
+
+════════════════════════════════════════════════════════════════════
+   📞 SI TU ES BLOQUÉ
+════════════════════════════════════════════════════════════════════
+
+1. COPIE le message d'erreur COMPLET du terminal
+2. COPIE ce que tu faisais (quelle commande)
+3. ENVOIE-MOI ces 2 infos
+4. Je te corrige tout de suite
+
+Ne cherche pas à deviner. Colle l'erreur exacte.
+
+Formats d'erreur typiques à copier :
+
+   [CMD ban] TypeError: Cannot read properties of undefined
+              at /path/to/file.js:XX:YY
+              at processTicksAndRejections (...)
+
+   DiscordAPIError[50035]: Invalid Form Body
+              in "embeds[0].description": Must be 4096 or fewer
+
+   ❌ Erreur chargement moderation/truc.js: Unexpected token
+              at require (internal/modules/cjs/loader.js:XXXX)
+
+
+════════════════════════════════════════════════════════════════════
+   🦓 BON LANCEMENT !
+════════════════════════════════════════════════════════════════════
+
+Si tu arrives à faire fonctionner +ping, +help et +zebryinfo,
+tu as 90% du bot qui fonctionne. Le reste se configure au fur
+et à mesure avec les commandes +ticket, +rolemenu, +tempvoc etc.
+
+Prends ton temps. Configure un module à la fois.
+Teste chaque fonctionnalité avant de passer à la suivante.
+
+En cas de bug → colle-moi l'erreur exacte, je corrige.
+
+════════════════════════════════════════════════════════════════════
+Fin du guide — Zebry Gestion 🦓
+════════════════════════════════════════════════════════════════════

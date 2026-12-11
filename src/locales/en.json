@@ -1,0 +1,10 @@
+{
+  "common": {
+    "error": "❌ An error occurred.",
+    "no_permission": "❌ Permission denied.",
+    "success": "✅ Success."
+  },
+  "commands": {
+    "ping": { "pong": "🏓 Pong!", "latency": "Latency" }
+  }
+}

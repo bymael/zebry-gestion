@@ -1,0 +1,13 @@
+{
+  "botName": "Zebry Gestion",
+  "botEmoji": "🦓",
+  "colors": {
+    "primary": "#1a1a1a",
+    "success": "#57F287",
+    "error": "#ED4245",
+    "warning": "#FEE75C",
+    "info": "#5865F2"
+  },
+  "defaultLang": "fr",
+  "footer": "Zebry Gestion 🦓"
+}
