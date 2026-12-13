@@ -62,7 +62,6 @@ module.exports = {
         components: [row],
       });
 
-      // Message supplémentaire hors embed
       await result.channel.send(`Bienvenue <@${interaction.user.id}> ! Un membre du staff va te répondre rapidement.`);
 
       interaction.editReply({ content: `✅ Ticket créé : ${result.channel}` });
@@ -446,28 +445,19 @@ module.exports = {
 
       const action = interaction.customId;
 
-      if (action === 'help_close') {
-        client.helpCache.delete(interaction.message.id);
-        return interaction.message.delete().catch(() => {});
-      }
-
       if (action === 'help_prev' && cache.currentPage > 0) {
         cache.currentPage--;
       } else if (action === 'help_next' && cache.currentPage < cache.pages.length - 1) {
         cache.currentPage++;
       }
 
-      // Mettre à jour les boutons (pour désactiver ◀️ ou ▶️ si on est au bout)
+      // Mettre à jour les boutons
       const row = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
           .setCustomId('help_prev')
           .setEmoji('◀️')
           .setStyle(ButtonStyle.Primary)
           .setDisabled(cache.currentPage === 0),
-        new ButtonBuilder()
-          .setCustomId('help_close')
-          .setEmoji('🗑️')
-          .setStyle(ButtonStyle.Danger),
         new ButtonBuilder()
           .setCustomId('help_next')
           .setEmoji('▶️')
