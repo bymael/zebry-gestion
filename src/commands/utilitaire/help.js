@@ -1,104 +1,114 @@
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
-const config = require('../../../config.json');
+const { 
+  EmbedBuilder, 
+  ActionRowBuilder, 
+  StringSelectMenuBuilder, 
+  StringSelectMenuOptionBuilder,
+  ComponentType
+} = require('discord.js');
 
 module.exports = {
   name: 'help',
   aliases: ['aide', 'h'],
-  description: 'Affiche l\'aide du bot, d\'une catégorie ou d\'une commande',
-  usage: '[module]',
+  description: 'Affiche l\'aide du bot',
+  usage: '[commande]',
   async execute(client, message, args, guildData) {
     const prefix = guildData.prefix || '+';
-    
-    // Récupérer toutes les commandes sauf botcontrol
-    let commands = Array.from(client.commands.values()).filter(c => c.category !== 'botcontrol');
-    
-    // Si une commande spécifique est demandée
-    if (args[0]) {
-      const cmdName = args[0].toLowerCase();
-      const cmd = client.commands.get(cmdName) || client.commands.get(client.aliases.get(cmdName));
-      
-      if (!cmd) {
-        return message.reply({ embeds: [new EmbedBuilder().setColor(config.colors.error).setDescription(`❌ La commande \`${cmdName}\` n'existe pas.`)] });
-      }
 
-      const embed = new EmbedBuilder()
-        .setColor(config.colors.primary)
-        .setTitle(`Commande : ${prefix}${cmd.name}`)
-        .setDescription(`**Description**\n${cmd.description || 'Aucune description'}\n\n**Utilisation**\n\`${prefix}${cmd.name} ${cmd.usage || ''}\`\n\n**Alias**\n${cmd.aliases ? cmd.aliases.map(a => `\`${a}\``).join(', ') : 'Aucun'}`)
-        .setFooter({ text: config.footer });
-
-      return message.reply({ embeds: [embed] });
-    }
-
-    // Trier les commandes par ordre alphabétique
-    commands.sort((a, b) => a.name.localeCompare(b.name));
-
-    // --- LOGIQUE DE PAGINATION OPTIMISÉE ---
-    const pages = [];
-    let currentDescription = '';
-    const MAX_CHARS = 4000; // Limite de sécurité (Discord max = 4096)
-
-    for (const cmd of commands) {
-      const usage = cmd.usage ? ` ${cmd.usage}` : '';
-      // On utilise un seul \n\n pour l'espacement, ce qui est plus compact
-      const text = `**${prefix}${cmd.name}${usage}**\n${cmd.description || 'Aucune description'}\n\n`;
-      
-      // Si l'ajout de cette commande dépasse la limite, on crée une nouvelle page
-      if (currentDescription.length + text.length > MAX_CHARS) {
-        pages.push(currentDescription);
-        currentDescription = ''; // On vide pour la page suivante
-      }
-      currentDescription += text;
-    }
-    
-    // Ajouter la dernière page si elle n'est pas vide
-    if (currentDescription.length > 0) {
-      pages.push(currentDescription);
-    }
-
-    if (pages.length === 0) {
-      return message.reply("Aucune commande disponible.");
-    }
-
-    let currentPage = 0;
-
-    // Créer les boutons de navigation (◀️ et ▶️)
-    const getButtons = (page) => {
-      return new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-          .setCustomId('help_prev')
-          .setEmoji('◀️')
-          .setStyle(ButtonStyle.Primary)
-          .setDisabled(page === 0),
-        new ButtonBuilder()
-          .setCustomId('help_next')
-          .setEmoji('▶️')
-          .setStyle(ButtonStyle.Primary)
-          .setDisabled(page === pages.length - 1)
-      );
+    // 1. Définition des catégories (nom affiché => valeur interne)
+    const categories = {
+      "Utilitaire": "utilitaire",
+      "Modération": "moderation",
+      "Paramètres de modération": "modconfig",
+      "Antiraid": "antiraid",
+      "Gestion du serveur": "gestion",
+      "Configuration du serveur": "config",
+      "Logs": "logs",
+      "Contrôle du bot": "botcontrol"
     };
 
-    // Créer l'embed de base
-    const generateEmbed = (pageIndex) => {
+    // 2. Fonction pour générer l'embed selon la catégorie
+    const generateEmbed = (categoryKey) => {
+      // Récupère le nom propre de la catégorie à partir de la clé
+      const categoryName = Object.keys(categories).find(key => categories[key] === categoryKey) || "Utilitaire";
+      
+      // Filtre les commandes du bot selon la catégorie
+      const commands = client.commands.filter(cmd => cmd.category === categoryKey);
+
+      // Construit la description avec le texte en italique EXACT
+      let description = "*Les paramètres peuvent être des noms, des mentions, ou des IDs*\n";
+      description += "*Si ce ne sont pas des mentions ils doivent être séparés par* `,,`\n\n";
+
+      if (commands.size === 0) {
+        description += "Aucune commande dans cette catégorie pour le moment.";
+      } else {
+        // Trie par ordre alphabétique
+        const sortedCommands = Array.from(commands.values()).sort((a, b) => a.name.localeCompare(b.name));
+        
+        sortedCommands.forEach(cmd => {
+          const usage = cmd.usage ? ` ${cmd.usage}` : '';
+          description += `**${prefix}${cmd.name}${usage}**\n`;
+          description += `${cmd.description || 'Aucune description'}\n\n`;
+        });
+      }
+
+      // Création de l'embed avec le design exact (Rouge, pas de timestamp)
       return new EmbedBuilder()
-        .setColor(config.colors.primary)
-        .setAuthor({ name: `🦓 ${config.botName}`, iconURL: client.user.displayAvatarURL() })
-        .setTitle('Commandes publiques')
-        .setDescription(pages[pageIndex])
-        .setFooter({ text: config.footer });
+        .setColor('#FF0000')
+        .setTitle(categoryName)
+        .setDescription(description.trim())
+        .setFooter({ 
+          text: `Zebry Gestion • Préfixe actuel : ${prefix}`, 
+          iconURL: client.user.displayAvatarURL() 
+        });
     };
 
-    // Envoyer le message
-    const sent = await message.reply({ 
-      embeds: [generateEmbed(currentPage)], 
-      components: [getButtons(currentPage)] 
+    // 3. Création du menu déroulant (StringSelectMenu)
+    const selectMenu = new StringSelectMenuBuilder()
+      .setCustomId('help_category_select')
+      .setPlaceholder('Sélectionnez une catégorie')
+      .addOptions(
+        Object.entries(categories).map(([name, value]) => 
+          new StringSelectMenuOptionBuilder()
+            .setLabel(name)
+            .setValue(value)
+        )
+      );
+
+    const row = new ActionRowBuilder().addComponents(selectMenu);
+
+    // 4. Envoi du message initial (Utilitaire par défaut)
+    const helpMessage = await message.reply({
+      embeds: [generateEmbed('utilitaire')],
+      components: [row]
     });
 
-    // Sauvegarder dans le cache pour la gestion des interactions
-    client.helpCache.set(sent.id, {
-      pages,
-      currentPage,
-      authorId: message.author.id
+    // 5. Collector pour gérer la navigation (réservé à l'auteur)
+    const collector = helpMessage.createMessageComponentCollector({
+      componentType: ComponentType.StringSelect,
+      time: 120000 // 2 minutes
+    });
+
+    collector.on('collect', async interaction => {
+      // Vérification que c'est bien l'auteur qui clique
+      if (interaction.user.id !== message.author.id) {
+        return interaction.reply({ 
+          content: '❌ Seul l\'auteur de la commande peut utiliser ce menu.', 
+          ephemeral: true 
+        });
+      }
+
+      // Met à jour l'embed avec la catégorie choisie
+      await interaction.update({
+        embeds: [generateEmbed(interaction.values[0])]
+      });
+    });
+
+    // Optionnel : Désactiver le menu à la fin du temps imparti
+    collector.on('end', () => {
+      const disabledRow = new ActionRowBuilder().addComponents(
+        StringSelectMenuBuilder.from(selectMenu).setDisabled(true)
+      );
+      helpMessage.edit({ components: [disabledRow] }).catch(() => {});
     });
   },
 };
