@@ -33,26 +33,27 @@ module.exports = {
     // Trier les commandes par ordre alphabétique
     commands.sort((a, b) => a.name.localeCompare(b.name));
 
-    // Découper en pages (6 commandes par page comme sur l'image)
-    const itemsPerPage = 6;
+    // --- LOGIQUE DE PAGINATION OPTIMISÉE ---
     const pages = [];
-    for (let i = 0; i < commands.length; i += itemsPerPage) {
-      const currentCommands = commands.slice(i, i + itemsPerPage);
+    let currentDescription = '';
+    const MAX_CHARS = 4000; // Limite de sécurité (Discord max = 4096)
+
+    for (const cmd of commands) {
+      const usage = cmd.usage ? ` ${cmd.usage}` : '';
+      // On utilise un seul \n\n pour l'espacement, ce qui est plus compact
+      const text = `**${prefix}${cmd.name}${usage}**\n${cmd.description || 'Aucune description'}\n\n`;
       
-      // Formatage EXACT de l'image : **/commande <args>** \n Description
-      let description = currentCommands.map(cmd => {
-        const usage = cmd.usage ? ` ${cmd.usage}` : '';
-        return `**${prefix}${cmd.name}${usage}**\n${cmd.description || 'Aucune description'}`;
-      }).join('\n\n');
-
-      const embed = new EmbedBuilder()
-        .setColor(config.colors.primary) // Couleur de la bordure
-        .setAuthor({ name: `🦓 ${config.botName}`, iconURL: client.user.displayAvatarURL() })
-        .setTitle('Commandes publiques')
-        .setDescription(description)
-        .setFooter({ text: config.footer });
-
-      pages.push(embed);
+      // Si l'ajout de cette commande dépasse la limite, on crée une nouvelle page
+      if (currentDescription.length + text.length > MAX_CHARS) {
+        pages.push(currentDescription);
+        currentDescription = ''; // On vide pour la page suivante
+      }
+      currentDescription += text;
+    }
+    
+    // Ajouter la dernière page si elle n'est pas vide
+    if (currentDescription.length > 0) {
+      pages.push(currentDescription);
     }
 
     if (pages.length === 0) {
@@ -61,7 +62,7 @@ module.exports = {
 
     let currentPage = 0;
 
-    // Créer les boutons de navigation (◀️ et ▶️ comme sur l'image)
+    // Créer les boutons de navigation (◀️ et ▶️)
     const getButtons = (page) => {
       return new ActionRowBuilder().addComponents(
         new ButtonBuilder()
@@ -77,9 +78,19 @@ module.exports = {
       );
     };
 
+    // Créer l'embed de base
+    const generateEmbed = (pageIndex) => {
+      return new EmbedBuilder()
+        .setColor(config.colors.primary)
+        .setAuthor({ name: `🦓 ${config.botName}`, iconURL: client.user.displayAvatarURL() })
+        .setTitle('Commandes publiques')
+        .setDescription(pages[pageIndex])
+        .setFooter({ text: config.footer });
+    };
+
     // Envoyer le message
     const sent = await message.reply({ 
-      embeds: [pages[currentPage]], 
+      embeds: [generateEmbed(currentPage)], 
       components: [getButtons(currentPage)] 
     });
 
