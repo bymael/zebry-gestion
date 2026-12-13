@@ -1,37 +1,80 @@
-const { EmbedBuilder, ActionRowBuilder, StringSelectMenuBuilder, StringSelectMenuOptionBuilder } = require('discord.js');
+const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const config = require('../../../config.json');
 
 module.exports = {
   name: 'help',
   aliases: ['aide', 'h'],
-  description: 'Liste les commandes',
+  description: 'Affiche la liste des commandes du bot',
   async execute(client, message, args, guildData) {
-    const categories = {};
-    client.commands.forEach(c => {
-      if (c.category === 'botcontrol') return;
-      if (!categories[c.category]) categories[c.category] = [];
-      categories[c.category].push(c);
+    const prefix = guildData.prefix || '+';
+    
+    // Récupérer toutes les commandes sauf botcontrol (réservé aux owners)
+    const commands = Array.from(client.commands.values()).filter(c => c.category !== 'botcontrol');
+    
+    // Trier les commandes par catégorie puis par nom
+    commands.sort((a, b) => {
+      if (a.category === b.category) return a.name.localeCompare(b.name);
+      return a.category.localeCompare(b.category);
     });
 
-    const emojiMap = { utilitaire: '🔧', moderation: '🔨', config: '⚙️', gestion: '📊', ticket: '🎫' };
+    // Découper en pages (6 commandes par page pour correspondre à l'image)
+    const itemsPerPage = 6;
+    const pages = [];
+    for (let i = 0; i < commands.length; i += itemsPerPage) {
+      const currentCommands = commands.slice(i, i + itemsPerPage);
+      
+      let description = currentCommands.map(cmd => {
+        const usage = cmd.usage ? ` ${cmd.usage}` : '';
+        return `**${prefix}${cmd.name}${usage}**\n${cmd.description || 'Aucune description'}`;
+      }).join('\n\n');
 
-    const embed = new EmbedBuilder().setColor(config.colors.primary)
-      .setTitle(`🦓 ${config.botName} — Aide`)
-      .setDescription(`Préfixe : \`${guildData.prefix}\`\nTotal : **${client.commands.size}** commandes\n\nSélectionne une catégorie.`)
-      .setFooter({ text: config.footer })
-      .setTimestamp();
+      const embed = new EmbedBuilder()
+        .setColor(config.colors.primary)
+        .setTitle('Commandes publiques')
+        .setDescription(description)
+        .setFooter({ text: config.footer });
 
-    const options = Object.keys(categories).slice(0, 25).map(cat =>
-      new StringSelectMenuOptionBuilder()
-        .setLabel(cat.charAt(0).toUpperCase() + cat.slice(1))
-        .setValue(cat)
-        .setEmoji(emojiMap[cat] || '📁')
-        .setDescription(`${categories[cat].length} commande(s)`)
-    );
+      pages.push(embed);
+    }
 
-    const select = new StringSelectMenuBuilder().setCustomId('help_select').setPlaceholder('Choisir catégorie').addOptions(options);
-    const sent = await message.reply({ embeds: [embed], components: [new ActionRowBuilder().addComponents(select)] });
+    if (pages.length === 0) {
+      return message.reply("Aucune commande disponible.");
+    }
 
-    client.helpCache.set(sent.id, { categories, emojiMap, prefix: guildData.prefix, authorId: message.author.id });
+    let currentPage = 0;
+
+    // Créer les boutons de navigation
+    const getButtons = (page) => {
+      const row = new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+          .setCustomId('help_prev')
+          .setEmoji('◀️')
+          .setStyle(ButtonStyle.Primary)
+          .setDisabled(page === 0),
+        new ButtonBuilder()
+          .setCustomId('help_close')
+          .setEmoji('🗑️')
+          .setStyle(ButtonStyle.Danger),
+        new ButtonBuilder()
+          .setCustomId('help_next')
+          .setEmoji('▶️')
+          .setStyle(ButtonStyle.Primary)
+          .setDisabled(page === pages.length - 1)
+      );
+      return row;
+    };
+
+    // Envoyer le message
+    const sent = await message.reply({ 
+      embeds: [pages[currentPage]], 
+      components: [getButtons(currentPage)] 
+    });
+
+    // Sauvegarder dans le cache pour la gestion des interactions
+    client.helpCache.set(sent.id, {
+      pages,
+      currentPage,
+      authorId: message.author.id
+    });
   },
 };
